@@ -7,13 +7,26 @@ import java.util.Arrays;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 public class One2ManyTest {
     @View("master")
     public static class Master {
+        @OneToMany(targetEntity = Slave.class)
+        @JoinColumn(name = "id", referencedColumnName = "masterId")
+        private List<Slave> slaves;
+        @Column(name = "id")
+        private String id;
+    }
+
+    @View("master")
+    @SelectIgnores({"slaves"})
+    public static class AnnotatedMaster {
         @OneToMany(targetEntity = Slave.class)
         @JoinColumn(name = "id", referencedColumnName = "masterId")
         private List<Slave> slaves;
@@ -60,5 +73,31 @@ public class One2ManyTest {
         assertEquals("select slave.slave_name name_,slave.master_id masterId_ from slave\n" +
                 "\n" +
                 " where ((slave.master_id = :p0))", sqlQuery.getSql().trim());
+    }
+
+    @Test
+    public void should_not_fetch_ignored_one_to_many() {
+        ColumnFields columnFields = new ColumnFields(new DSLQuery<>(null, Master.class).selectIgnores("slaves"));
+        Master master = new Master();
+        master.id = "1";
+        QueryExecutor queryExecutor = mock(QueryExecutor.class);
+
+        columnFields.fetchOneToManyFields(master, queryExecutor);
+
+        verify(queryExecutor, times(0)).list(any(), any());
+        assertNull(master.slaves);
+    }
+
+    @Test
+    public void should_not_fetch_one_to_many_ignored_by_annotation() {
+        ColumnFields columnFields = new ColumnFields(new DSLQuery<>(null, AnnotatedMaster.class));
+        AnnotatedMaster master = new AnnotatedMaster();
+        master.id = "1";
+        QueryExecutor queryExecutor = mock(QueryExecutor.class);
+
+        columnFields.fetchOneToManyFields(master, queryExecutor);
+
+        verify(queryExecutor, times(0)).list(any(), any());
+        assertNull(master.slaves);
     }
 }

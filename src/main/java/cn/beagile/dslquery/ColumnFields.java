@@ -298,9 +298,11 @@ public class ColumnFields {
     }
 
     public void fetchOneToManyFields(Object master, QueryExecutor queryExecutor) {
-        one2ManyFields.forEach(one2ManyField -> {
-            one2ManyField.fetch(master, queryExecutor);
-        });
+        one2ManyFields.stream()
+                .filter(one2ManyField -> !isIgnored(one2ManyField.field(), new ArrayList<>()))
+                .forEach(one2ManyField -> {
+                    one2ManyField.fetch(master, queryExecutor);
+                });
     }
 
     public ColumnField findField(Field field, List<Field> parents) {

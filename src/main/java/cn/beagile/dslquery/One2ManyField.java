@@ -14,6 +14,10 @@ public class One2ManyField {
         this.field = field;
     }
 
+    Field field() {
+        return this.field;
+    }
+
     public void fetch(Object master, QueryExecutor queryExecutor) {
         String mappedBy = AnnotationReader.getOneToManyMappedBy(field);
         AnnotationReader.JoinColumnInfo[] joinColumns = AnnotationReader.getJoinColumns(field);

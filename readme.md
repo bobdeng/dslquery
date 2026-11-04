@@ -749,6 +749,9 @@ List<Person> result = new DSLQuery<>(executor, Person.class)
     .query();
 ```
 
+被忽略的字段不会出现在 select 列表中，也不会被读取；若忽略的是 `@OneToMany` / `@DslOneToMany` 字段，
+则不会为其执行一对多子查询（该字段保持为 null）。
+
 ### 深度关联控制
 
 ```java
