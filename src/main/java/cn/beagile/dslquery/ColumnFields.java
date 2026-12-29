@@ -299,6 +299,7 @@ public class ColumnFields {
 
     public void fetchOneToManyFields(Object master, QueryExecutor queryExecutor) {
         one2ManyFields.stream()
+                .filter(one2ManyField -> !AnnotationReader.isOneToManyQueryOnly(one2ManyField.field()))
                 .filter(one2ManyField -> !isIgnored(one2ManyField.field(), new ArrayList<>()))
                 .forEach(one2ManyField -> {
                     one2ManyField.fetch(master, queryExecutor);

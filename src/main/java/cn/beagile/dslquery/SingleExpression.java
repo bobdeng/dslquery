@@ -45,6 +45,9 @@ class SingleExpression implements FilterExpression {
         }
     }
 
+    String getField() {
+        return field;
+    }
 
     @Override
     public boolean equals(Object o) {

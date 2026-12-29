@@ -574,6 +574,46 @@ List<Person> result = new DSLQuery<>(executor, Person.class)
 // children字段会被自动填充
 ```
 
+#### 使用OneToMany字段过滤
+
+直接用关系字段路径作为 `where` 条件即可，不需要写 `join`，也不会在结果中查询子对象字段：
+
+```java
+List<Person> result = new DSLQuery<>(executor, Person.class)
+    .where("(and(name eq bob)(children.name eq 张三)(children.id gt 3))")
+    .query();
+
+// 生成的SQL类似：
+// select person.id, person.name, ...
+// from person
+// where ((person.name = :p0) and exists (
+//   select 1 from children children_ex0
+//   where children_ex0.person_id = person.id
+//     and ((children_ex0.name = :children_ex0_p1) and (children_ex0.id > :children_ex0_p2))
+// ))
+```
+
+语义说明：
+
+- 关系字段路径必须是以根对象上声明的 `@OneToMany` / `@DslOneToMany` 字段名开头，例如 `children.name`。
+- 同一个 `where` 中，同一个 `and` 分支下同一关系的多个条件会合并到一个 `exists`，要求**同一条子记录**满足这些条件。
+- 多次 `where(...)` 调用按 AND 合并，因此分开写 `where("(and(children.name eq 张三))")` 和 `where("(and(children.id gt 3))")` 与写在同一个 `where` 中语义相同。
+- `or` 分支按布尔分配律独立生成 `exists`，例如 `(or(name eq bob)(children.name eq 张三))` 表示名字是 bob **或**存在一个叫张三的子对象，子对象为空不会影响前一个条件。
+- 使用 `exists` 语义：对于关系字段，空集合不匹配；`children.name isnull` 表示“存在一条 name 为 null 的子记录”，而不是“没有子记录”。
+- 目前支持根对象直接的一对多关系，以及子对象自身的字段（含 embedded 字段）；暂不支持跨 to-one 路径（如 `org.children.name`）或嵌套的一对多（如 `children.grandsons.name`）。
+- 该过滤默认只决定返回哪些主对象，不会过滤随后自动加载的子对象列表；子对象列表仍按原有逻辑加载。
+- 若只想把一对多关系用于过滤，不需要加载子对象列表，可以用 `@DslOneToMany(queryOnly = true)`：
+
+```java
+@View("person")
+public class Person {
+    @DslOneToMany(mappedBy = "personId", queryOnly = true)
+    private List<Child> children;
+}
+```
+
+  使用 `@OneToMany` 注解时，可通过类上的 `@SelectIgnores({"children"})` 或查询上的 `.selectIgnores("children")` 达到同样效果。过滤条件仍然生效（SQL 使用 `exists`，不会 join），查询后不会再补查子列表，字段保持为 `null`。
+
 ### 日期时间查询
 
 ```java

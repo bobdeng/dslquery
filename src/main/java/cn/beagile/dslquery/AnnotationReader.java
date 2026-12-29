@@ -182,6 +182,14 @@ class AnnotationReader {
     }
 
     /**
+     * 一对多字段是否只用于条件过滤，不加载子列表
+     */
+    static boolean isOneToManyQueryOnly(Field field) {
+        return field.isAnnotationPresent(DslOneToMany.class)
+                && field.getAnnotation(DslOneToMany.class).queryOnly();
+    }
+
+    /**
      * Get AttributeOverrides from field (only supports javax.persistence for now)
      */
     static AttributeOverrideInfo[] getAttributeOverrides(Field field) {
@@ -290,4 +298,3 @@ class AnnotationReader {
         }
     }
 }
-

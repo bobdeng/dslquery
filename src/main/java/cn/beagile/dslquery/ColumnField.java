@@ -74,4 +74,8 @@ public class ColumnField {
     public boolean is(Field field, List<Field> parents) {
         return this.field.equals(field) && this.parents.equals(parents);
     }
+
+    public boolean isJoined() {
+        return joined;
+    }
 }

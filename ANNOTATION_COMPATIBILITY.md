@@ -20,6 +20,8 @@
 | `@DslJoinColumns` | `@JoinColumns` | 标记多个关联列 |
 | `@DslOneToMany` | `@OneToMany` | 标记一对多关系 |
 
+`@DslOneToMany` 的 `queryOnly = true` 表示该关系只用于 `where` 条件过滤（生成相关 `exists`，不 join），查询后不自动加载子对象列表。使用 `@OneToMany` 时可通过 `@SelectIgnores` 或 `DSLQuery.selectIgnores` 忽略该字段来达到相同效果。
+
 ### 使用示例
 
 #### 使用自定义注解（推荐）

@@ -18,16 +18,35 @@ public class One2ManyField {
         return this.field;
     }
 
-    public void fetch(Object master, QueryExecutor queryExecutor) {
-        String mappedBy = AnnotationReader.getOneToManyMappedBy(field);
+    String name() {
+        return this.field.getName();
+    }
+
+    Class<?> targetClass() {
+        return (Class<?>) ((ParameterizedType) field.getGenericType()).getActualTypeArguments()[0];
+    }
+
+    /**
+     * 主对象上参与关联的字段名
+     */
+    String masterFieldName() {
         AnnotationReader.JoinColumnInfo[] joinColumns = AnnotationReader.getJoinColumns(field);
+        return joinColumns.length > 0 ? joinColumns[0].name : AnnotationReader.getOneToManyMappedBy(field);
+    }
 
-        Class<?> targetEntity = (Class<?>) ((ParameterizedType) field.getGenericType()).getActualTypeArguments()[0];
+    /**
+     * 子对象上参与关联的字段名
+     */
+    String childFieldName() {
+        AnnotationReader.JoinColumnInfo[] joinColumns = AnnotationReader.getJoinColumns(field);
+        return joinColumns.length > 0 ? joinColumns[0].referencedColumnName : "id";
+    }
+
+    public void fetch(Object master, QueryExecutor queryExecutor) {
+        String joinColumnName = masterFieldName();
+        String referencedColumnName = childFieldName();
         @SuppressWarnings("unchecked")
-        DSLQuery<Object> dslQuery = new DSLQuery<>(queryExecutor, (Class<Object>) targetEntity);
-
-        String joinColumnName = joinColumns.length > 0 ? joinColumns[0].name : mappedBy;
-        String referencedColumnName = joinColumns.length > 0 ? joinColumns[0].referencedColumnName : "id";
+        DSLQuery<Object> dslQuery = new DSLQuery<>(queryExecutor, (Class<Object>) targetClass());
 
         String masterFieldValue = Arrays.stream(master.getClass().getDeclaredFields())
                 .filter(f -> f.getName().equals(joinColumnName))

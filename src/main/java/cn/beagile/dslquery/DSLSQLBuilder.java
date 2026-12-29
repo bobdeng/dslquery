@@ -123,6 +123,10 @@ class DSLSQLBuilder<T> implements SQLBuilder {
         return params;
     }
 
+    int getTimezoneOffset() {
+        return dslQuery.getTimezoneOffset();
+    }
+
     public String aliasOf(String field) {
         return columnFields.findFieldByName(field).selectName();
     }
@@ -160,7 +164,12 @@ class DSLSQLBuilder<T> implements SQLBuilder {
 
     private String getWhereSQL() {
         if (this.whereCondition == null) {
-            this.whereCondition = String.format(" where %s", getWhereList().stream().map(where -> where.toSQL(this)).collect(Collectors.joining(" and ")));
+            OneToManyWhereSQLBuilder relationWhere = new OneToManyWhereSQLBuilder(this, columnFields, getWhereList());
+            if (relationWhere.hasRelationConditions()) {
+                this.whereCondition = String.format(" where %s", relationWhere.build());
+            } else {
+                this.whereCondition = String.format(" where %s", getWhereList().stream().map(where -> where.toSQL(this)).collect(Collectors.joining(" and ")));
+            }
         }
         return this.whereCondition;
     }
